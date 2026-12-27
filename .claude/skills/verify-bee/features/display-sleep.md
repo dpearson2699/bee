@@ -22,9 +22,20 @@ Preconditions:
 - **On.** Run `bee-verify toggle "Keep the display on"` (`= 1`), then `bee-verify state`. The assertion line for our pid reads `PreventUserIdleDisplaySleep`, and the snapshot has `"preventsDisplaySleep": true`.
 - **Off.** Run the toggle again (`= 0`). The assertion reads `PreventUserIdleSystemSleep` and the snapshot has `false`.
 
-## Physical lid check
+### Check the installed Bee with a real lid closure
 
-With **Keep awake with the lid closed** on, **Keep the display on** off, and no external display, record the current brightness. Close the lid and check from another device that Bee holds `PreventUserIdleDisplaySleep`, the backlight reaches zero, and the desktop still responds. Open the lid and check that the original brightness and `PreventUserIdleSystemSleep` return. With an external display connected, the assertion should stay at `PreventUserIdleSystemSleep` throughout.
+Run this read-only check separately from `bee-verify launch`. It observes the running `/Applications/Bee.app` and leaves the app and settings alone.
+
+1. Disconnect external displays. Start with an unlocked desktop, the lid open, and the panel lit.
+2. Check that Bee is keeping the Mac awake with **Keep awake with the lid closed** on and **Keep the display on** off.
+3. Run `.claude/skills/verify-bee/scripts/bee-verify-lid.swift` from the repo root. Wait for `READY`.
+4. Close the lid for about five seconds. Reopen it and leave the brightness controls untouched until the check ends.
+
+`PASS` requires the same Bee process to switch from `PreventUserIdleSystemSleep` to `PreventUserIdleDisplaySleep` and back. The backlight must reach zero within two seconds of the lid sensor reporting closed and stay dark for at least one second. The original brightness and system assertion must return within two seconds of reopening. The check samples the active, unlocked session and awake panel throughout.
+
+A missing reading, an external display, or an incomplete cycle exits with an error. The default timeout is 90 seconds. Pass a duration in seconds as the only argument to change it.
+
+Check an external display separately. With one connected, Bee should hold `PreventUserIdleSystemSleep` throughout.
 
 ## Gotchas
 
