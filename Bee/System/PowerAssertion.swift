@@ -4,17 +4,10 @@ import IOKit.pwr_mgt
 /// Holds at most one IOKit power assertion. The OS releases it when the process exits.
 @MainActor
 final class PowerAssertion {
-    enum Kind: Equatable {
-        /// The display may sleep; the Mac keeps running.
-        case system
-        /// The display stays on, which also keeps the Mac running.
-        case display
-    }
-
-    private var held: (kind: Kind, id: IOPMAssertionID)?
+    private var held: (kind: PowerAssertionKind, id: IOPMAssertionID)?
 
     /// Idempotent. A kind change creates the new assertion before releasing the old, so there is no gap.
-    func hold(_ kind: Kind?) {
+    func hold(_ kind: PowerAssertionKind?) {
         guard kind != held?.kind else { return }
         let previous = held
         held = nil
@@ -24,7 +17,7 @@ final class PowerAssertion {
         if let previous { IOPMAssertionRelease(previous.id) }
     }
 
-    private func create(_ kind: Kind) -> IOPMAssertionID? {
+    private func create(_ kind: PowerAssertionKind) -> IOPMAssertionID? {
         var id = IOPMAssertionID(0)
         let result = IOPMAssertionCreateWithName(
             cfString(assertionType(for: kind)),
@@ -35,7 +28,7 @@ final class PowerAssertion {
         return result == kIOReturnSuccess ? id : nil
     }
 
-    private func assertionType(for kind: Kind) -> String {
+    private func assertionType(for kind: PowerAssertionKind) -> String {
         switch kind {
         case .system: kIOPMAssertionTypePreventUserIdleSystemSleep
         case .display: kIOPMAssertionTypePreventUserIdleDisplaySleep

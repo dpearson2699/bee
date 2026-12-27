@@ -22,6 +22,7 @@ final class BeeController {
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let power = PowerAssertion()
+    @ObservationIgnored private let displayPower: DisplayPower
     @ObservationIgnored private let sleepDisabler: SleepDisabler
     @ObservationIgnored private let napper: ResumeNapper
     @ObservationIgnored private let scheduleWaker: ScheduleWaker
@@ -62,6 +63,7 @@ final class BeeController {
         self.wakesBeforeSchedule = snapshot.wakesBeforeSchedule
         let sleepDisabler = SleepDisabler(defaults: defaults)
         self.sleepDisabler = sleepDisabler
+        self.displayPower = DisplayPower(backlight: BuiltInBacklight(), defaults: defaults)
         self.napper = ResumeNapper(sleepDisabler: sleepDisabler)
         self.scheduleWaker = ScheduleWaker(defaults: defaults)
         self.bluetooth = LidBluetoothSwitch(defaults: defaults)
@@ -69,8 +71,6 @@ final class BeeController {
         self.defaults = defaults
         self.lastSaved = snapshot
         observeSystemEvents()
-        watchPowerSource()
-        watchLid()
         // Normalizes a persisted pause or keep-awake that expired while Bee was not running.
         send(.tick)
         refreshSystemStatus()
@@ -153,7 +153,12 @@ final class BeeController {
         let presence = presence.current(at: now)
         let nap = sleepsUntilAutoResume ? ResumeNap.wake(for: current, presence: presence, at: now) : nil
         let keepsAwake = current.isAwake && nap == nil
-        power.hold(keepsAwake ? (preventsDisplaySleep ? .display : .system) : nil)
+        power.hold(displayPower.update(
+            keepsAwake: keepsAwake,
+            keepsAwakeWithLidClosed: keepsAwakeWithLidClosed,
+            preventsDisplaySleep: preventsDisplaySleep,
+            presence: presence
+        ))
         sleepDisabler.hold(keepsAwake && keepsAwakeWithLidClosed ? .disabled : .allowed)
         // After the sleep disabler, which the napper waits on before sleeping.
         napper.hold(wakingAt: nap)
@@ -213,7 +218,10 @@ extension BeeController {
             bee.restartPollers()
         }
         observe(NSApplication.didChangeScreenParametersNotification, on: .default) { $0.reconcile() }
-        observe(NSApplication.willTerminateNotification, on: .default) { $0.sleepDisabler.releaseBeforeExit() }
+        observe(NSApplication.willTerminateNotification, on: .default) { bee in
+            bee.displayPower.restore()
+            bee.sleepDisabler.releaseBeforeExit()
+        }
         let timeChanges: [Notification.Name] = [
             .NSSystemClockDidChange,
             .NSSystemTimeZoneDidChange,
@@ -222,21 +230,13 @@ extension BeeController {
         for name in timeChanges {
             observe(name, on: .default) { $0.send(.tick) }
         }
-    }
-
-    private func watchPowerSource() {
         powerWatcher = Task { [weak self] in
             for await _ in PowerSourceReader.changes() {
                 self?.send(.powerChanged(PowerSourceReader.current()))
             }
         }
-    }
-
-    private func watchLid() {
         lidWatcher = Task { [weak self] in
-            for await _ in PresenceMonitor.lidChanges() {
-                self?.reconcile()
-            }
+            for await _ in PresenceMonitor.lidChanges() { self?.reconcile() }
         }
     }
 

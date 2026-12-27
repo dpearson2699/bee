@@ -19,7 +19,7 @@ final class PresenceMonitor {
         wasLidClosed = isLidClosed
         return Presence(
             isLidClosed: isLidClosed,
-            hasExternalDisplay: Self.hasExternalDisplay(),
+            hasExternalDisplay: Self.onlineDisplays().contains { CGDisplayIsBuiltin($0) == 0 },
             idleTime: min(Self.inputIdleTime(), now.timeIntervalSince(lastArrival))
         )
     }
@@ -44,12 +44,12 @@ final class PresenceMonitor {
     }
 
     /// Online rather than active, so an external display that is asleep still counts.
-    private static func hasExternalDisplay() -> Bool {
+    static func onlineDisplays() -> [CGDirectDisplayID] {
         var count: UInt32 = 0
-        guard CGGetOnlineDisplayList(0, nil, &count) == .success else { return false }
+        guard CGGetOnlineDisplayList(0, nil, &count) == .success else { return [] }
         var displays = [CGDirectDisplayID](repeating: 0, count: Int(count))
-        guard CGGetOnlineDisplayList(count, &displays, &count) == .success else { return false }
-        return displays.prefix(Int(count)).contains { CGDisplayIsBuiltin($0) == 0 }
+        guard CGGetOnlineDisplayList(count, &displays, &count) == .success else { return [] }
+        return Array(displays.prefix(Int(count)))
     }
 
     /// Needs no permission, unlike reading the input itself.

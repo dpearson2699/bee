@@ -30,6 +30,8 @@ A pause beats the low-battery limit, which beats a manual keep-awake, which beat
 
 Power assertions don't stop a MacBook from sleeping when its lid closes. Turn on **Keep awake with the lid closed** in Settings, and while Bee keeps the Mac awake it also runs `pmset -a disablesleep 1`, then `0` once it stops or quits. Bee only turns off a setting it turned on, so it leaves another app's `disablesleep` alone.
 
+Leave **Keep the display on** unchecked to turn off the built-in backlight as soon as you close the lid without an external display connected. Bee keeps the desktop active for remote control. It restores brightness when you open the lid, connect an external display, stop keeping the Mac awake, or quit Bee. Your Mac’s lock settings still apply.
+
 `pmset` needs root. The first time you turn on a setting that needs it, Bee asks for your password once and installs `/etc/sudoers.d/bee`, which lets your account run only these without a password:
 
 - `/usr/bin/pmset -a disablesleep 1` and `/usr/bin/pmset -a disablesleep 0`

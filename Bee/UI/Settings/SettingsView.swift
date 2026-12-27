@@ -62,7 +62,10 @@ private struct GeneralSettings: View {
                     set: { bee.perform(.setOption(.preventsDisplaySleep, $0)) }
                 )) {
                     Text("Keep the display on")
-                    Text("By default only the Mac stays awake, and the display can still turn off.")
+                    Text(
+                        "Leave this off to let the display sleep. When Bee keeps your Mac awake with the lid "
+                            + "closed and no external display, it turns off the backlight and keeps the desktop active."
+                    )
                 }
             }
             Section {

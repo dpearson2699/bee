@@ -35,6 +35,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.szymonograbek.Bee
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_HARDENED_RUNTIME: YES
+        OTHER_LDFLAGS: "$(inherited) -F$(SDKROOT)/System/Library/PrivateFrameworks -weak_framework DisplayServices"
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         SWIFT_OBJC_BRIDGING_HEADER: Bee/System/Bee-Bridging-Header.h
     postCompileScripts:
@@ -60,6 +61,7 @@ targets:
       - path: Bee/Integrations/Agents/AgentActivity.swift
       - path: Bee/Integrations/Claude/ClaudeSession.swift
       - path: Bee/Integrations/Codex/CodexRollout.swift
+      - path: Bee/System/DisplayPower.swift
       - path: Bee/System/PmsetCommands.swift
       - path: Bee/App/Snapshot.swift
     settings:
