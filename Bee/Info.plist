@@ -25,7 +25,7 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Bee disconnects the devices you choose while your Mac's lid is closed, and reconnects them when you open it.</string>
+	<string>Bee turns off Bluetooth or disconnects selected devices when you close the lid and reverses the change when you open it.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Szymon Ograbek</string>
 </dict>

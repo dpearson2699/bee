@@ -70,6 +70,7 @@ final class BeeController {
         self.calendar = calendar
         self.defaults = defaults
         self.lastSaved = snapshot
+        bluetoothPermission.onDecision = { [weak self] in self?.reconcile() }
         observeSystemEvents()
         // Normalizes a persisted pause or keep-awake that expired while Bee was not running.
         send(.tick)
@@ -90,7 +91,6 @@ final class BeeController {
         case let .setBatteryLimit(limit):
             send(.batteryLimitChanged(limit))
         case let .setLidBluetooth(choice, devices):
-            if choice == .disconnectChosen, lidBluetooth != choice { bluetoothPermission.request() }
             lidBluetooth = choice
             lidBluetoothDevices = devices
             reconcile()
@@ -162,7 +162,10 @@ final class BeeController {
         sleepDisabler.hold(keepsAwake && keepsAwakeWithLidClosed ? .disabled : .allowed)
         // After the sleep disabler, which the napper waits on before sleeping.
         napper.hold(wakingAt: nap)
-        bluetooth.hold(presence.isPutAway ? lidBluetooth : .leaveOn, devices: lidBluetoothDevices)
+        let needsBluetooth = lidBluetooth != .leaveOn || bluetooth.hasPendingRestore
+        if bluetoothPermission.check(needed: needsBluetooth, lidClosed: presence.isLidClosed) {
+            bluetooth.hold(presence.isPutAway ? lidBluetooth : .leaveOn, devices: lidBluetoothDevices)
+        }
         let scheduleWake = wakesBeforeSchedule ? ScheduleWake.next(for: state, after: now, calendar: calendar) : nil
         scheduleWaker.hold(wakingAt: scheduleWake)
         save()
@@ -218,16 +221,12 @@ extension BeeController {
             bee.restartPollers()
         }
         observe(NSApplication.didChangeScreenParametersNotification, on: .default) { $0.reconcile() }
+        observe(NSApplication.didBecomeActiveNotification, on: .default) { $0.reconcile() }
         observe(NSApplication.willTerminateNotification, on: .default) { bee in
             bee.displayPower.restore()
             bee.sleepDisabler.releaseBeforeExit()
         }
-        let timeChanges: [Notification.Name] = [
-            .NSSystemClockDidChange,
-            .NSSystemTimeZoneDidChange,
-            .NSCalendarDayChanged
-        ]
-        for name in timeChanges {
+        for name in [Notification.Name.NSSystemClockDidChange, .NSSystemTimeZoneDidChange, .NSCalendarDayChanged] {
             observe(name, on: .default) { $0.send(.tick) }
         }
         powerWatcher = Task { [weak self] in

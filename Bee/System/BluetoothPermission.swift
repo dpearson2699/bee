@@ -1,34 +1,37 @@
 import CoreBluetooth
 import Observation
 
-/// Bluetooth access, which disconnecting devices needs. macOS only asks through CoreBluetooth, so `request` starts a
-/// central manager just to show the prompt while the user is in Settings, not when the lid closes.
 @MainActor
 @Observable
 final class BluetoothPermission: NSObject, CBCentralManagerDelegate {
-    private(set) var isDenied = BluetoothPermission.readDenied()
+    private(set) var isDenied = false
 
+    @ObservationIgnored var onDecision: (() -> Void)?
     @ObservationIgnored private var prompt: CBCentralManager?
 
-    func request() {
-        isDenied = Self.readDenied()
-        guard CBManager.authorization == .notDetermined, prompt == nil else { return }
-        prompt = CBCentralManager(delegate: self, queue: .main)
+    nonisolated static var isAuthorized: Bool {
+        CBManager.authorization == .allowedAlways
     }
 
-    /// Called on the main queue once the user answers.
+    func check(needed: Bool, lidClosed: Bool) -> Bool {
+        let authorized = Self.isAuthorized
+        guard needed, !authorized else {
+            isDenied = false
+            return authorized
+        }
+        let status = CBManager.authorization
+        isDenied = status == .denied || status == .restricted
+        if !lidClosed, status == .notDetermined, prompt == nil {
+            prompt = CBCentralManager(delegate: self, queue: .main)
+        }
+        return false
+    }
+
     nonisolated func centralManagerDidUpdateState(_ central: CBCentralManager) {
         MainActor.assumeIsolated {
-            isDenied = Self.readDenied()
+            guard prompt != nil, CBManager.authorization != .notDetermined else { return }
             prompt = nil
-        }
-    }
-
-    private static func readDenied() -> Bool {
-        switch CBManager.authorization {
-        case .denied, .restricted: true
-        case .allowedAlways, .notDetermined: false
-        @unknown default: false
+            onDecision?()
         }
     }
 }

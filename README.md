@@ -42,9 +42,9 @@ If another app (Amphetamine, for example) already allows the `disablesleep` comm
 **Bluetooth with the lid closed** (Settings → General) has two modes:
 
 - **Turn off Bluetooth** switches the radio off while the lid is closed, and back on when you open it, the way [Bluesnooze](https://github.com/odlp/bluesnooze) does on sleep. Bee only turns back on a radio it turned off.
-- **Disconnect chosen devices** disconnects the paired devices you tick, and reconnects the ones it disconnected when you open the lid. It needs Bluetooth access, which Bee asks for when you pick it. AirPods may still switch back to the Mac on their own if it plays a sound.
+- **Disconnect chosen devices** disconnects the paired devices you tick, and reconnects the ones it disconnected when you open the lid. AirPods may still switch back to the Mac on their own if it plays a sound.
 
-With an external display connected, Bee treats the Mac as a workstation and leaves Bluetooth alone.
+Both modes need Bluetooth access. Bee asks while the lid is open. You can leave the prompt unanswered and still have the backlight turn back on when you reopen the lid. With an external display connected, Bee treats the Mac as a workstation and leaves Bluetooth alone.
 
 ## T3 Code
 
