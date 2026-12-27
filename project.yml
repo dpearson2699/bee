@@ -29,7 +29,7 @@ targets:
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.utilities
         NSHumanReadableCopyright: "© 2026 Szymon Ograbek"
-        NSBluetoothAlwaysUsageDescription: Bee disconnects the devices you choose while your Mac's lid is closed, and reconnects them when you open it.
+        NSBluetoothAlwaysUsageDescription: Bee turns off Bluetooth or disconnects selected devices when you close the lid and reverses the change when you open it.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.szymonograbek.Bee
@@ -61,6 +61,7 @@ targets:
       - path: Bee/Integrations/Agents/AgentActivity.swift
       - path: Bee/Integrations/Claude/ClaudeSession.swift
       - path: Bee/Integrations/Codex/CodexRollout.swift
+      - path: Bee/System/BluetoothRadio.swift
       - path: Bee/System/DisplayPower.swift
       - path: Bee/System/PmsetCommands.swift
       - path: Bee/App/Snapshot.swift

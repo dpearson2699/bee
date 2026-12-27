@@ -20,15 +20,15 @@ struct LidBluetoothSettings: View {
                         + "the lid, and leaves Bluetooth alone while an external display is connected."
                 )
             }
-            if bee.lidBluetooth == .disconnectChosen {
-                if bee.bluetoothPermission.isDenied {
-                    LabeledContent {
-                        Button("Open Privacy Settings…") { openBluetoothPrivacySettings() }
-                    } label: {
-                        Text("Needs Bluetooth access")
-                        Text("Allow Bee under Bluetooth in Privacy & Security.")
-                    }
+            if bee.bluetoothPermission.isDenied {
+                LabeledContent {
+                    Button("Open Privacy Settings…") { openBluetoothPrivacySettings() }
+                } label: {
+                    Text("Needs Bluetooth access")
+                    Text("Allow Bee under Bluetooth in Privacy & Security.")
                 }
+            }
+            if bee.lidBluetooth == .disconnectChosen {
                 deviceList
             }
         }

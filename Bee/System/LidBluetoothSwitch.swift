@@ -1,4 +1,17 @@
 import Foundation
+import IOBluetooth
+
+private actor SystemBluetoothPower: BluetoothPower {
+    func isOn() -> Bool {
+        BluetoothPermission.isAuthorized && IOBluetoothPreferenceGetControllerPowerState() == 1
+    }
+
+    func setOn(_ on: Bool) -> Bool {
+        guard BluetoothPermission.isAuthorized else { return false }
+        IOBluetoothPreferenceSetControllerPowerState(on ? 1 : 0)
+        return true
+    }
+}
 
 /// Disconnects the chosen devices that are connected, then reconnects exactly the ones it disconnected. It records
 /// them across launches, so a crash still reconnects them on the next start.
@@ -15,7 +28,7 @@ final class BluetoothDisconnector {
         self.defaults = defaults
     }
 
-    private var disconnected: Set<BluetoothAddress> {
+    private(set) var disconnected: Set<BluetoothAddress> {
         get { Set((defaults.stringArray(forKey: Self.disconnectedKey) ?? []).compactMap(BluetoothAddress.init)) }
         set { defaults.set(newValue.map(\.value).sorted(), forKey: Self.disconnectedKey) }
     }
@@ -64,8 +77,12 @@ final class LidBluetoothSwitch {
     private let disconnector: BluetoothDisconnector
 
     init(defaults: UserDefaults) {
-        radio = BluetoothRadio(defaults: defaults)
+        radio = BluetoothRadio(defaults: defaults, power: SystemBluetoothPower())
         disconnector = BluetoothDisconnector(defaults: defaults)
+    }
+
+    var hasPendingRestore: Bool {
+        radio.ownsRadioOff || !disconnector.disconnected.isEmpty
     }
 
     /// Idempotent. `devices` only apply to `.disconnectChosen`.
